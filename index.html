@@ -1,0 +1,1319 @@
+<!DOCTYPE html>
+<html lang="vi" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CineVerse — Xem Phim & Đặt Vé Chuẩn Điện Ảnh</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,400&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Be Vietnam Pro"', 'sans-serif'],
+          },
+          colors: {
+            netflix: {
+              bg: '#141414',
+              card: '#181818',
+              red: '#E50914',
+              redHover: '#F40612',
+              muted: '#B3B3B3',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    html {
+      scroll-behavior: smooth;
+      background-color: #141414;
+      color: #ffffff;
+      font-family: 'Be Vietnam Pro', sans-serif;
+    }
+    body {
+      background-color: #141414;
+      overflow-x: hidden;
+    }
+
+    /* Hide scrollbar for horizontal sliders */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Custom subtle scrollbar for modals */
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: #141414;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #333;
+      border-radius: 999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: #E50914;
+    }
+
+    /* Netflix Hero Gradients */
+    .hero-vignette-left {
+      background: linear-gradient(77deg, rgba(20,20,20,0.92) 0%, rgba(20,20,20,0.55) 45%, rgba(20,20,20,0) 85%);
+    }
+    .hero-vignette-bottom {
+      background: linear-gradient(180deg, rgba(20,20,20,0) 0%, rgba(20,20,20,0.45) 55%, #141414 100%);
+    }
+
+    /* Top 10 Outline Number */
+    .top10-number {
+      font-weight: 900;
+      color: #141414;
+      -webkit-text-stroke: 3px #595959;
+      text-shadow: 0 4px 20px rgba(0, 0, 0, 0.8);
+      line-height: 0.85;
+      user-select: none;
+    }
+
+    /* Cinema Curved Screen Glow */
+    .cinema-screen {
+      height: 36px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.85) 0%, rgba(229,9,20,0.2) 100%);
+      border-top-left-radius: 50% 24px;
+      border-top-right-radius: 50% 24px;
+      box-shadow: 0 18px 40px rgba(229, 9, 20, 0.35), 0 6px 20px rgba(255, 255, 255, 0.25);
+    }
+
+    /* Select dropdown dark theme */
+    select option {
+      background-color: #181818;
+      color: #ffffff;
+    }
+    input[type="date"]::-webkit-calendar-picker-indicator {
+      filter: invert(1);
+      cursor: pointer;
+    }
+
+    /* Toast animation */
+    @keyframes slideInRight {
+      from { transform: translateX(110%); opacity: 0; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+    .toast-enter {
+      animation: slideInRight 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+  </style>
+</head>
+<body class="bg-[#141414] text-white antialiased selection:bg-[#E50914] selection:text-white">
+
+  <!-- ==================== NAVBAR ==================== -->
+  <header id="navbar" class="fixed top-0 inset-x-0 z-50 transition-all duration-300 bg-gradient-to-b from-black/85 via-black/40 to-transparent">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12 h-16 sm:h-20 flex items-center justify-between gap-4">
+      <!-- Left: Logo + Nav -->
+      <div class="flex items-center gap-8">
+        <a href="#top" onclick="resetHomeView()" class="flex items-center gap-1.5 group">
+          <span class="text-2xl sm:text-3xl font-black tracking-tighter text-[#E50914] group-hover:brightness-110 transition">CINEVERSE</span>
+        </a>
+        <nav class="hidden md:flex items-center gap-6 text-sm font-medium text-[#B3B3B3]">
+          <button onclick="resetHomeView()" class="nav-link text-white font-semibold hover:text-white transition">Trang chủ</button>
+          <a href="#section-now-showing" class="nav-link hover:text-white transition">Đang chiếu</a>
+          <a href="#section-upcoming" class="nav-link hover:text-white transition">Sắp chiếu</a>
+          <a href="#section-scifi" class="nav-link hover:text-white transition">Hành động & Sci-Fi</a>
+          <button onclick="toggleWatchlistView()" class="nav-link hover:text-white transition flex items-center gap-1.5">
+            <span>Danh sách của tôi</span>
+            <span id="watchlistCountBadge" class="hidden px-1.5 py-0.5 text-[11px] font-bold bg-[#E50914] text-white rounded-full">0</span>
+          </button>
+        </nav>
+      </div>
+
+      <!-- Right: Expandable Search + Quick Ticket Button -->
+      <div class="flex items-center gap-3 sm:gap-4">
+        <!-- Expandable Search Box -->
+        <div id="searchWrapper" class="relative flex items-center bg-black/40 border border-white/15 rounded-full px-3 py-1.5 transition-all duration-300 w-10 sm:w-56 focus-within:w-56 sm:focus-within:w-72 focus-within:border-white/50 focus-within:bg-black/80">
+          <button id="searchToggleBtn" type="button" aria-label="Tìm kiếm" class="text-white/80 hover:text-white flex-shrink-0">
+            <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z" />
+            </svg>
+          </button>
+          <input
+            id="searchInput"
+            type="text"
+            placeholder="Tên phim, diễn viên, thể loại..."
+            class="bg-transparent text-sm text-white placeholder-[#B3B3B3] focus:outline-none ml-2 w-full"
+          />
+          <button id="clearSearchBtn" type="button" class="hidden text-xs text-[#B3B3B3] hover:text-white ml-1">&times;</button>
+        </div>
+
+        <!-- Mobile Watchlist -->
+        <button onclick="toggleWatchlistView()" class="md:hidden relative p-2 rounded-full bg-white/10 hover:bg-white/20 text-white" title="Danh sách của tôi">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
+          </svg>
+          <span id="mobileWatchlistBadge" class="hidden absolute -top-1 -right-1 w-4 h-4 text-[10px] font-bold bg-[#E50914] rounded-full flex items-center justify-center">0</span>
+        </button>
+
+        <!-- Quick Jump to Booking -->
+        <a href="#quick-booking-bar" class="hidden sm:inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#E50914] hover:bg-[#F40612] text-white text-sm font-semibold shadow-lg shadow-[#E50914]/25 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z" />
+          </svg>
+          <span>Đặt vé</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== HERO BANNER ==================== -->
+  <section id="top" class="relative w-full h-[82vh] min-h-[560px] max-h-[860px] flex items-center overflow-hidden">
+    <!-- Backdrop Image -->
+    <img
+      id="heroBackdrop"
+      src=""
+      alt="Featured Movie"
+      class="absolute inset-0 w-full h-full object-cover object-center scale-105 transition-all duration-700"
+    />
+    <!-- Overlays -->
+    <div class="absolute inset-0 hero-vignette-left"></div>
+    <div class="absolute inset-0 hero-vignette-bottom"></div>
+
+    <!-- Hero Content -->
+    <div class="relative z-10 max-w-[1440px] mx-auto w-full px-4 sm:px-8 lg:px-12 pt-16">
+      <div class="max-w-2xl space-y-5">
+        <!-- Top 1 Badge -->
+        <div class="inline-flex items-center gap-2.5 bg-black/50 backdrop-blur-md border border-white/15 px-3 py-1.5 rounded-lg">
+          <span class="px-1.5 py-0.5 bg-[#E50914] text-white text-[11px] font-black tracking-wider rounded">TOP 1</span>
+          <span id="heroTagline" class="text-xs sm:text-sm font-semibold text-white/90 tracking-wide">TOP 1 HÔM NAY TẠI VIỆT NAM</span>
+        </div>
+
+        <!-- Title -->
+        <h1 id="heroTitle" class="text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight text-white leading-[1.1] drop-shadow-2xl">
+          Dune: Hành Tinh Cát
+        </h1>
+
+        <!-- Metadata Row -->
+        <div class="flex flex-wrap items-center gap-3 text-xs sm:text-sm font-semibold text-[#B3B3B3]">
+          <span class="inline-flex items-center gap-1 text-emerald-400 font-bold">
+            <svg class="w-4 h-4 text-amber-400" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.286 3.974a1 1 0 00.95.69h4.22c.969 0 1.371 1.24.588 1.81l-3.41 2.474a1 1 0 00-.364 1.118l1.287 3.975c.3.92-.755 1.688-1.54 1.118l-3.412-2.474a1 1 0 00-1.176 0l-3.411 2.474c-.784.57-1.838-.198-1.54-1.118l1.286-3.975a1 1 0 00-.364-1.118L2.936 9.4c-.783-.57-.38-1.81.588-1.81h4.22a1 1 0 00.95-.69l1.286-3.974z"/></svg>
+            <span id="heroRating">IMDb 8.8</span>
+          </span>
+          <span class="w-1 h-1 rounded-full bg-white/30"></span>
+          <span id="heroYear" class="text-white">2026</span>
+          <span class="px-1.5 py-0.5 border border-white/35 text-white text-xs rounded">16+</span>
+          <span id="heroDuration">2g 46p</span>
+          <span class="px-2 py-0.5 bg-white/10 text-white/90 text-xs rounded">4K Dolby Atmos</span>
+        </div>
+
+        <!-- Description -->
+        <p id="heroDesc" class="text-sm sm:text-base text-white/85 leading-relaxed line-clamp-3 max-w-xl">
+          Cuộc hành trình thần thoại của Paul Atreides khi anh hợp nhất với người Fremen trên hành tinh sa mạc khắc nghiệt Arrakis để trả thù những kẻ đã hủy hoại gia tộc mình.
+        </p>
+
+        <!-- Action Buttons -->
+        <div class="flex flex-wrap items-center gap-3.5 pt-2">
+          <button
+            id="heroPlayBtn"
+            class="inline-flex items-center gap-2.5 px-6 sm:px-7 py-3 rounded-lg bg-white hover:bg-white/85 text-black font-bold text-sm sm:text-base transition transform active:scale-95 shadow-xl"
+          >
+            <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+            <span>Xem Trailer / Phát ngay</span>
+          </button>
+
+          <button
+            id="heroDetailBtn"
+            class="inline-flex items-center gap-2.5 px-6 sm:px-7 py-3 rounded-lg bg-white/20 hover:bg-white/30 backdrop-blur-md text-white font-semibold text-sm sm:text-base border border-white/15 transition transform active:scale-95"
+          >
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+            <span>Chi tiết & Đặt vé</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Hero Slide Indicators -->
+      <div class="flex items-center gap-2 mt-8">
+        <button onclick="selectHeroSlide(0)" class="hero-dot h-1.5 w-8 rounded-full bg-[#E50914] transition-all"></button>
+        <button onclick="selectHeroSlide(1)" class="hero-dot h-1.5 w-4 rounded-full bg-white/30 hover:bg-white/60 transition-all"></button>
+        <button onclick="selectHeroSlide(2)" class="hero-dot h-1.5 w-4 rounded-full bg-white/30 hover:bg-white/60 transition-all"></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== QUICK BOOKING BAR (GLASSMORPHISM) ==================== -->
+  <section id="quick-booking-bar" class="relative z-20 max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12 -mt-12 sm:-mt-14 mb-12">
+    <div class="bg-white/[0.06] backdrop-blur-xl border border-white/15 rounded-2xl p-4 sm:p-5 shadow-2xl shadow-black/70">
+      <div class="flex items-center justify-between mb-3 px-1">
+        <div class="flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-[#E50914] animate-pulse"></span>
+          <h2 class="text-xs sm:text-sm font-bold uppercase tracking-wider text-white/90">Đặt Vé Nhanh Tại Rạp</h2>
+        </div>
+        <span class="text-xs text-[#B3B3B3] hidden sm:inline">Chọn suất chiếu để mở sơ đồ ghế trực tiếp</span>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+        <!-- Chọn Phim -->
+        <div class="relative">
+          <select id="qbMovie" class="w-full h-11 px-3.5 rounded-xl bg-[#181818]/90 border border-white/10 text-sm text-white focus:outline-none focus:border-[#E50914] transition cursor-pointer">
+            <option value="">1. Chọn Phim</option>
+          </select>
+        </div>
+
+        <!-- Chọn Rạp -->
+        <div class="relative">
+          <select id="qbCinema" class="w-full h-11 px-3.5 rounded-xl bg-[#181818]/90 border border-white/10 text-sm text-white focus:outline-none focus:border-[#E50914] transition cursor-pointer">
+            <option value="">2. Chọn Rạp Chiếu</option>
+            <option value="CGV Vincom Đồng Khởi (IMAX)">CGV Vincom Đồng Khởi (IMAX)</option>
+            <option value="Galaxy Nguyễn Du (Dolby Atmos)">Galaxy Nguyễn Du (Dolby Atmos)</option>
+            <option value="Lotte Cinema Nowzone">Lotte Cinema Nowzone</option>
+            <option value="BHD Star Bitexco">BHD Star Bitexco</option>
+          </select>
+        </div>
+
+        <!-- Chọn Ngày -->
+        <div class="relative">
+          <input id="qbDate" type="date" class="w-full h-11 px-3.5 rounded-xl bg-[#181818]/90 border border-white/10 text-sm text-white focus:outline-none focus:border-[#E50914] transition cursor-pointer" />
+        </div>
+
+        <!-- Chọn Suất Chiếu -->
+        <div class="relative">
+          <select id="qbTime" class="w-full h-11 px-3.5 rounded-xl bg-[#181818]/90 border border-white/10 text-sm text-white focus:outline-none focus:border-[#E50914] transition cursor-pointer">
+            <option value="">4. Suất Chiếu</option>
+            <option value="10:30 — 2D Phụ đề">10:30 — 2D Phụ đề</option>
+            <option value="14:15 — IMAX Laser">14:15 — IMAX Laser</option>
+            <option value="17:45 — 2D Phụ đề">17:45 — 2D Phụ đề</option>
+            <option value="20:10 — Dolby Atmos">20:10 — Dolby Atmos</option>
+            <option value="22:45 — Suất đêm">22:45 — Suất đêm</option>
+          </select>
+        </div>
+
+        <!-- Nút Đặt Vé -->
+        <button
+          id="qbSubmitBtn"
+          type="button"
+          class="h-11 px-5 rounded-xl bg-[#E50914] hover:bg-[#F40612] text-white font-bold text-sm tracking-wide shadow-lg shadow-[#E50914]/30 transition transform active:scale-95 flex items-center justify-center gap-2"
+        >
+          <span>Chọn Ghế Ngay</span>
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== MAIN CONTENT ==================== -->
+  <main class="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12 space-y-12 pb-20">
+
+    <!-- SEARCH / WATCHLIST FILTER GRID (Hidden by default) -->
+    <section id="filterViewSection" class="hidden space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-4">
+        <div>
+          <h2 id="filterViewTitle" class="text-2xl sm:text-3xl font-bold text-white">Kết quả tìm kiếm</h2>
+          <p id="filterViewSubtitle" class="text-sm text-[#B3B3B3] mt-1">Hiển thị các phim phù hợp với lựa chọn của bạn</p>
+        </div>
+        <button onclick="resetHomeView()" class="px-4 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-sm font-semibold text-white transition">
+          &larr; Quay lại trang chủ
+        </button>
+      </div>
+
+      <div id="filterGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 sm:gap-6"></div>
+      <div id="emptyFilterState" class="hidden py-16 text-center space-y-3">
+        <p class="text-lg font-semibold text-white">Không tìm thấy bộ phim nào phù hợp</p>
+        <p class="text-sm text-[#B3B3B3]">Thử tìm với từ khóa khác hoặc quay lại khám phá danh sách phim nổi bật.</p>
+      </div>
+    </section>
+
+    <!-- HOME ROWS CONTAINER -->
+    <div id="homeRowsContainer" class="space-y-12">
+
+      <!-- ROW 1: TOP 10 PHIM THỊNH HÀNH -->
+      <section class="relative group/row">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-lg sm:text-2xl font-bold text-white tracking-tight flex items-center gap-2.5">
+            <span>Top 10 Phim Thịnh Hành</span>
+            <span class="text-xs font-semibold px-2 py-0.5 rounded bg-[#E50914]/20 text-[#E50914] border border-[#E50914]/30">HOT</span>
+          </h2>
+          <div class="flex items-center gap-2">
+            <button onclick="slideRow('row-top10', -1)" class="w-8 h-8 rounded-full bg-white/10 hover:bg-[#E50914] flex items-center justify-center text-white transition" aria-label="Cuộn trái">&#10094;</button>
+            <button onclick="slideRow('row-top10', 1)" class="w-8 h-8 rounded-full bg-white/10 hover:bg-[#E50914] flex items-center justify-center text-white transition" aria-label="Cuộn phải">&#10095;</button>
+          </div>
+        </div>
+        <div id="row-top10" class="flex gap-5 overflow-x-auto no-scrollbar py-3 px-1 scroll-smooth"></div>
+      </section>
+
+      <!-- ROW 2: PHIM ĐANG CHIẾU RẠP -->
+      <section id="section-now-showing" class="relative group/row scroll-mt-24">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-lg sm:text-2xl font-bold text-white tracking-tight">Phim Đang Chiếu Rạp</h2>
+          <div class="flex items-center gap-2">
+            <button onclick="slideRow('row-now', -1)" class="w-8 h-8 rounded-full bg-white/10 hover:bg-[#E50914] flex items-center justify-center text-white transition" aria-label="Cuộn trái">&#10094;</button>
+            <button onclick="slideRow('row-now', 1)" class="w-8 h-8 rounded-full bg-white/10 hover:bg-[#E50914] flex items-center justify-center text-white transition" aria-label="Cuộn phải">&#10095;</button>
+          </div>
+        </div>
+        <div id="row-now" class="flex gap-4 sm:gap-5 overflow-x-auto no-scrollbar py-3 px-1 scroll-smooth"></div>
+      </section>
+
+      <!-- ROW 3: BOM TẤN HÀNH ĐỘNG & VIỄN TƯỞNG -->
+      <section id="section-scifi" class="relative group/row scroll-mt-24">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-lg sm:text-2xl font-bold text-white tracking-tight">Bom Tấn Hành Động & Viễn Tưởng</h2>
+          <div class="flex items-center gap-2">
+            <button onclick="slideRow('row-scifi', -1)" class="w-8 h-8 rounded-full bg-white/10 hover:bg-[#E50914] flex items-center justify-center text-white transition" aria-label="Cuộn trái">&#10094;</button>
+            <button onclick="slideRow('row-scifi', 1)" class="w-8 h-8 rounded-full bg-white/10 hover:bg-[#E50914] flex items-center justify-center text-white transition" aria-label="Cuộn phải">&#10095;</button>
+          </div>
+        </div>
+        <div id="row-scifi" class="flex gap-4 sm:gap-5 overflow-x-auto no-scrollbar py-3 px-1 scroll-smooth"></div>
+      </section>
+
+      <!-- ROW 4: PHIM SẮP CHIẾU -->
+      <section id="section-upcoming" class="relative group/row scroll-mt-24">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-lg sm:text-2xl font-bold text-white tracking-tight">Phim Sắp Chiếu</h2>
+          <div class="flex items-center gap-2">
+            <button onclick="slideRow('row-upcoming', -1)" class="w-8 h-8 rounded-full bg-white/10 hover:bg-[#E50914] flex items-center justify-center text-white transition" aria-label="Cuộn trái">&#10094;</button>
+            <button onclick="slideRow('row-upcoming', 1)" class="w-8 h-8 rounded-full bg-white/10 hover:bg-[#E50914] flex items-center justify-center text-white transition" aria-label="Cuộn phải">&#10095;</button>
+          </div>
+        </div>
+        <div id="row-upcoming" class="flex gap-4 sm:gap-5 overflow-x-auto no-scrollbar py-3 px-1 scroll-smooth"></div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- ==================== FOOTER ==================== -->
+  <footer class="border-t border-white/10 bg-[#0d0d0d] text-[#B3B3B3] text-sm">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12 py-12 grid grid-cols-1 md:grid-cols-4 gap-8">
+      <div class="space-y-3">
+        <div class="text-2xl font-black tracking-tighter text-[#E50914]">CINEVERSE</div>
+        <p class="text-xs leading-relaxed text-[#808080]">
+          Nền tảng trải nghiệm điện ảnh trực tuyến và đặt vé rạp chiếu phim thế hệ mới. Hình ảnh 4K HDR, âm thanh Dolby Atmos sống động.
+        </p>
+      </div>
+      <div class="space-y-2">
+        <h4 class="text-white font-semibold">Khám phá</h4>
+        <ul class="space-y-1.5 text-xs">
+          <li><a href="#section-now-showing" class="hover:text-white transition">Phim đang chiếu</a></li>
+          <li><a href="#section-upcoming" class="hover:text-white transition">Phim sắp chiếu</a></li>
+          <li><a href="#section-scifi" class="hover:text-white transition">Phim IMAX & 4DX</a></li>
+        </ul>
+      </div>
+      <div class="space-y-2">
+        <h4 class="text-white font-semibold">Hệ thống rạp</h4>
+        <ul class="space-y-1.5 text-xs">
+          <li>CGV Cinemas Vietnam</li>
+          <li>Galaxy Cinema</li>
+          <li>Lotte Cinema & BHD Star</li>
+        </ul>
+      </div>
+      <div class="space-y-2">
+        <h4 class="text-white font-semibold">Hỗ trợ khách hàng</h4>
+        <p class="text-xs text-[#808080]">Hotline: 1900 6017 (08:00 - 22:00)</p>
+        <p class="text-xs text-[#808080]">Email: support@cineverse.vn</p>
+      </div>
+    </div>
+    <div class="border-t border-white/5 py-5 text-center text-xs text-[#666]">
+      &copy; 2026 CineVerse Entertainment. Thiết kế chuẩn điện ảnh.
+    </div>
+  </footer>
+
+  <!-- ==================== MOVIE DETAIL, TRAILER & SEAT BOOKING MODAL ==================== -->
+  <div id="movieModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 backdrop-blur-md p-3 sm:p-6 overflow-y-auto">
+    <div class="relative w-full max-w-5xl bg-[#181818] border border-white/15 rounded-2xl shadow-2xl overflow-hidden my-auto max-h-[92vh] flex flex-col">
+
+      <!-- Close Button -->
+      <button
+        id="closeModalBtn"
+        type="button"
+        aria-label="Đóng"
+        class="absolute top-3.5 right-3.5 z-30 w-9 h-9 rounded-full bg-black/70 hover:bg-[#E50914] text-white flex items-center justify-center text-xl font-bold border border-white/15 transition"
+      >&times;</button>
+
+      <!-- Scrollable Body -->
+      <div class="overflow-y-auto custom-scroll flex-1">
+        <!-- Video Player Area -->
+        <div class="relative w-full bg-black aspect-video max-h-[440px]">
+          <video
+            id="modalVideo"
+            controls
+            playsinline
+            preload="metadata"
+            class="w-full h-full object-contain bg-black"
+          >
+            <source id="modalVideoSource" src="" type="video/mp4" />
+            Trình duyệt của bạn không hỗ trợ phát video.
+          </video>
+        </div>
+
+        <!-- Tabs: Thông tin & Chọn ghế đặt vé -->
+        <div class="px-5 sm:px-8 pt-4 border-b border-white/10 flex items-center gap-6 bg-[#141414]">
+          <button id="tabInfoBtn" onclick="switchModalTab('info')" class="pb-3 text-sm font-bold border-b-2 border-[#E50914] text-white transition">
+            Thông tin phim & Trailer
+          </button>
+          <button id="tabBookingBtn" onclick="switchModalTab('booking')" class="pb-3 text-sm font-bold border-b-2 border-transparent text-[#B3B3B3] hover:text-white transition flex items-center gap-2">
+            <span>Đặt vé & Chọn ghế</span>
+            <span class="px-1.5 py-0.5 text-[10px] bg-[#E50914] text-white rounded">Rạp</span>
+          </button>
+        </div>
+
+        <!-- TAB 1: MOVIE INFO -->
+        <div id="modalTabInfo" class="p-5 sm:p-8 space-y-6">
+          <div class="flex flex-col md:flex-row justify-between gap-6">
+            <div class="space-y-3 flex-1">
+              <div class="flex flex-wrap items-center gap-2.5 text-xs font-semibold">
+                <span class="text-emerald-400 font-bold" id="modalRating">IMDb 8.8</span>
+                <span class="text-[#B3B3B3]" id="modalYear">2026</span>
+                <span class="px-1.5 py-0.5 border border-white/30 rounded text-white" id="modalAge">16+</span>
+                <span class="text-[#B3B3B3]" id="modalDuration">2g 30p</span>
+                <span class="px-2 py-0.5 bg-white/10 rounded text-white/90" id="modalStatus">Đang chiếu</span>
+              </div>
+
+              <h2 id="modalTitle" class="text-2xl sm:text-3xl font-extrabold text-white">Tên phim</h2>
+              <p id="modalDesc" class="text-sm sm:text-base text-white/80 leading-relaxed"></p>
+            </div>
+
+            <!-- Right Metadata & Actions -->
+            <div class="w-full md:w-72 space-y-3 text-xs sm:text-sm bg-white/[0.03] p-4 rounded-xl border border-white/10 flex-shrink-0">
+              <p><span class="text-[#808080]">Đạo diễn:</span> <span id="modalDirector" class="text-white font-medium"></span></p>
+              <p><span class="text-[#808080]">Diễn viên:</span> <span id="modalActors" class="text-white font-medium"></span></p>
+              <p><span class="text-[#808080]">Thể loại:</span> <span id="modalGenres" class="text-white font-medium"></span></p>
+
+              <div class="pt-2 flex flex-col gap-2">
+                <button onclick="switchModalTab('booking')" class="w-full py-2.5 rounded-lg bg-[#E50914] hover:bg-[#F40612] text-white font-bold text-sm transition">
+                  Đặt vé xem phim này
+                </button>
+                <button id="modalWatchlistBtn" class="w-full py-2 rounded-lg bg-white/10 hover:bg-white/20 text-white font-semibold text-xs transition">
+                  + Thêm vào danh sách của tôi
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: SEAT BOOKING -->
+        <div id="modalTabBooking" class="hidden p-5 sm:p-8 space-y-6">
+          <!-- Booking Controls inside Modal -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-white/[0.03] p-4 rounded-xl border border-white/10">
+            <div>
+              <label class="block text-[11px] uppercase tracking-wider text-[#B3B3B3] mb-1">Rạp chiếu</label>
+              <select id="modalCinemaSelect" class="w-full h-10 px-3 rounded-lg bg-[#141414] border border-white/15 text-xs sm:text-sm text-white focus:border-[#E50914] focus:outline-none">
+                <option value="CGV Vincom Đồng Khởi (IMAX)">CGV Vincom Đồng Khởi (IMAX)</option>
+                <option value="Galaxy Nguyễn Du (Dolby Atmos)">Galaxy Nguyễn Du (Dolby Atmos)</option>
+                <option value="Lotte Cinema Nowzone">Lotte Cinema Nowzone</option>
+                <option value="BHD Star Bitexco">BHD Star Bitexco</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] uppercase tracking-wider text-[#B3B3B3] mb-1">Ngày chiếu</label>
+              <input id="modalDateInput" type="date" class="w-full h-10 px-3 rounded-lg bg-[#141414] border border-white/15 text-xs sm:text-sm text-white focus:border-[#E50914] focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-[11px] uppercase tracking-wider text-[#B3B3B3] mb-1">Suất chiếu</label>
+              <select id="modalTimeSelect" class="w-full h-10 px-3 rounded-lg bg-[#141414] border border-white/15 text-xs sm:text-sm text-white focus:border-[#E50914] focus:outline-none">
+                <option value="10:30 — 2D Phụ đề">10:30 — 2D Phụ đề</option>
+                <option value="14:15 — IMAX Laser">14:15 — IMAX Laser</option>
+                <option value="17:45 — 2D Phụ đề">17:45 — 2D Phụ đề</option>
+                <option value="20:10 — Dolby Atmos">20:10 — Dolby Atmos</option>
+                <option value="22:45 — Suất đêm">22:45 — Suất đêm</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Curved Cinema Screen -->
+          <div class="max-w-xl mx-auto pt-2">
+            <div class="cinema-screen w-full"></div>
+            <p class="text-center text-[11px] uppercase tracking-[0.25em] text-[#B3B3B3] mt-2">Màn Hình Chiếu IMAX</p>
+          </div>
+
+          <!-- Seat Grid -->
+          <div class="overflow-x-auto pb-2">
+            <div id="seatGrid" class="min-w-[420px] max-w-xl mx-auto space-y-2.5"></div>
+          </div>
+
+          <!-- Legend -->
+          <div class="flex flex-wrap items-center justify-center gap-6 text-xs text-[#B3B3B3] pt-2">
+            <div class="flex items-center gap-2">
+              <span class="w-5 h-5 rounded bg-white/15 border border-white/25 inline-block"></span>
+              <span>Ghế Thường (95.000đ)</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="w-5 h-5 rounded bg-amber-500/25 border border-amber-400/60 inline-block"></span>
+              <span>Ghế VIP (135.000đ)</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="w-5 h-5 rounded bg-[#E50914] border border-[#E50914] inline-block"></span>
+              <span>Đang chọn</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="w-5 h-5 rounded bg-neutral-800 border border-neutral-700 opacity-50 inline-block"></span>
+              <span>Đã đặt</span>
+            </div>
+          </div>
+
+          <!-- Checkout Bar -->
+          <div class="flex flex-col sm:flex-row items-center justify-between gap-4 bg-[#141414] border border-white/10 rounded-xl p-4">
+            <div class="text-center sm:text-left">
+              <p class="text-xs text-[#B3B3B3]">Ghế đã chọn: <span id="selectedSeatLabels" class="text-white font-bold">Chưa chọn ghế</span></p>
+              <p class="text-lg font-extrabold text-white mt-0.5">Tổng thanh toán: <span id="bookingTotalPrice" class="text-[#E50914]">0đ</span></p>
+            </div>
+            <button
+              id="confirmBookingBtn"
+              type="button"
+              class="w-full sm:w-auto px-7 py-3 rounded-xl bg-[#E50914] hover:bg-[#F40612] text-white font-bold text-sm shadow-lg shadow-[#E50914]/30 transition transform active:scale-95"
+            >
+              Xác Nhận Đặt Vé
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST NOTIFICATION ==================== -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-[60] flex flex-col gap-2.5 pointer-events-none"></div>
+
+  <!-- ==================== JAVASCRIPT LOGIC ==================== -->
+  <script>
+    (() => {
+      'use strict';
+
+      // Curated verified Unsplash cinema/scifi/action/thriller visuals (100% reliable HTTPS URLs)
+      const FALLBACK_POSTER = 'https://images.unsplash.com/photo-1536440136628-849c177e76a1?auto=format&fit=crop&w=600&q=80';
+      const FALLBACK_BACKDROP = 'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=1600&q=80';
+
+      const SAMPLE_VIDEOS = [
+        'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
+        'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4',
+        'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4',
+        'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4'
+      ];
+
+      const movies = [
+        {
+          id: 'mv-1',
+          title: 'Dune: Hành Tinh Cát — Phần Hai',
+          tagline: 'TOP 1 HÔM NAY TẠI VIỆT NAM',
+          rating: 8.8,
+          year: 2026,
+          age: '16+',
+          duration: '2g 46p',
+          status: 'Đang chiếu',
+          categories: ['top10', 'now', 'scifi'],
+          genres: ['Khoa học viễn tưởng', 'Phiêu lưu', 'Sử thi'],
+          director: 'Denis Villeneuve',
+          actors: 'Timothée Chalamet, Zendaya, Rebecca Ferguson',
+          description: 'Cuộc hành trình thần thoại của Paul Atreides khi anh hợp nhất với người Fremen trên hành tinh sa mạc khắc nghiệt Arrakis để trả thù những kẻ đã hủy hoại gia tộc mình.',
+          poster: 'https://images.unsplash.com/photo-1509347528160-9a9e33742cdb?auto=format&fit=crop&w=600&q=80',
+          backdrop: 'https://images.unsplash.com/photo-1547234935-80c7145ec969?auto=format&fit=crop&w=1600&q=80',
+          video: SAMPLE_VIDEOS[0]
+        },
+        {
+          id: 'mv-2',
+          title: 'Cyberpunk: Thành Phố Ánh Đèn Đỏ',
+          tagline: 'BOM TẤN ĐỘC QUYỀN IMAX',
+          rating: 8.6,
+          year: 2026,
+          age: '18+',
+          duration: '2g 18p',
+          status: 'Đang chiếu',
+          categories: ['top10', 'now', 'scifi'],
+          genres: ['Cyberpunk', 'Hành động', 'Giật gân'],
+          director: 'Ridley Scott',
+          actors: 'Ryan Gosling, Ana de Armas, Keanu Reeves',
+          description: 'Giữa lòng đô thị rực rỡ ánh đèn neon năm 2099, một thợ săn tiền thưởng phát hiện ra bí mật có thể xóa sổ ranh giới giữa con người và trí tuệ nhân tạo.',
+          poster: 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=600&q=80',
+          backdrop: 'https://images.unsplash.com/photo-1515630278258-407f66498911?auto=format&fit=crop&w=1600&q=80',
+          video: SAMPLE_VIDEOS[2]
+        },
+        {
+          id: 'mv-3',
+          title: 'Vượt Qua Hố Đen (Interstellar)',
+          tagline: 'KIỆT TÁC ĐIỆN ẢNH KHÔNG GIAN',
+          rating: 8.9,
+          year: 2026,
+          age: '13+',
+          duration: '2g 49p',
+          status: 'Đang chiếu',
+          categories: ['top10', 'now', 'scifi'],
+          genres: ['Khoa học viễn tưởng', 'Tâm lý', 'Phiêu lưu'],
+          director: 'Christopher Nolan',
+          actors: 'Matthew McConaughey, Anne Hathaway, Jessica Chastain',
+          description: 'Khi Trái Đất dần cạn kiệt sự sống, một nhóm phi hành gia dũng cảm du hành qua lỗ sâu vũ trụ để tìm kiếm ngôi nhà mới cho toàn thể nhân loại.',
+          poster: 'https://images.unsplash.com/photo-1462331940025-496dfbfc7564?auto=format&fit=crop&w=600&q=80',
+          backdrop: 'https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=1600&q=80',
+          video: SAMPLE_VIDEOS[1]
+        },
+        {
+          id: 'mv-4',
+          title: 'Bóng Đêm Gotham: Kỵ Sĩ Trở Lại',
+          tagline: 'SIÊU PHẨM HÀNH ĐỘNG',
+          rating: 8.5,
+          year: 2026,
+          age: '16+',
+          duration: '2g 32p',
+          status: 'Đang chiếu',
+          categories: ['top10', 'now', 'scifi'],
+          genres: ['Hành động', 'Tội phạm', 'Bí ẩn'],
+          director: 'Matt Reeves',
+          actors: 'Robert Pattinson, Zoë Kravitz, Colin Farrell',
+          description: 'Khi một kẻ sát nhân hàng loạt để lại hàng loạt mật mã nhắm vào giới tinh hoa Gotham, Người Dơi buộc phải bước sâu vào thế giới ngầm đầy tham nhũng.',
+          poster: 'https://images.unsplash.com/photo-1509198397868-475647b2a1e5?auto=format&fit=crop&w=600&q=80',
+          backdrop: 'https://images.unsplash.com/photo-1478760329108-5c3ed9d495a0?auto=format&fit=crop&w=1600&q=80',
+          video: SAMPLE_VIDEOS[3]
+        },
+        {
+          id: 'mv-5',
+          title: 'Đêm Kinh Hoàng Ở Rừng Sâu',
+          tagline: 'KHỞI CHIẾU ĐẶC BIỆT',
+          rating: 7.9,
+          year: 2026,
+          age: '18+',
+          duration: '1g 56p',
+          status: 'Đang chiếu',
+          categories: ['top10', 'now'],
+          genres: ['Kinh dị', 'Bí ẩn', 'Giật gân'],
+          director: 'Ari Aster',
+          actors: 'Florence Pugh, Ethan Hawke, Jenna Ortega',
+          description: 'Một nhóm làm phim tài liệu lạc vào khu rừng bị nguyền rủa tại vùng núi phía Bắc, nơi những nghi lễ cổ xưa vẫn âm thầm diễn ra mỗi đêm trăng máu.',
+          poster: 'https://images.unsplash.com/photo-1518709766631-a6a7f45921c3?auto=format&fit=crop&w=600&q=80',
+          backdrop: 'https://images.unsplash.com/photo-1509248961158-e54f6934749c?auto=format&fit=crop&w=1600&q=80',
+          video: SAMPLE_VIDEOS[0]
+        },
+        {
+          id: 'mv-6',
+          title: 'Tốc Độ Tử Thần: Tokyo Drift',
+          tagline: 'ĐUA XE NGHẸT THỞ',
+          rating: 8.1,
+          year: 2026,
+          age: '16+',
+          duration: '2g 05p',
+          status: 'Đang chiếu',
+          categories: ['top10', 'now', 'scifi'],
+          genres: ['Hành động', 'Tốc độ', 'Hình sự'],
+          director: 'Justin Lin',
+          actors: 'Sung Kang, Jason Statham, Charlize Theron',
+          description: 'Những cung đường đèo hiểm trở và các hầm ngầm Tokyo trở thành đấu trường sinh tử của những tay đua tốc độ khét tiếng nhất châu Á.',
+          poster: 'https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?auto=format&fit=crop&w=600&q=80',
+          backdrop: 'https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1600&q=80',
+          video: SAMPLE_VIDEOS[3]
+        },
+        {
+          id: 'mv-7',
+          title: 'Vùng Đất Băng Giá: Hồi Kết',
+          tagline: 'SẮP KHỞI CHIẾU',
+          rating: 8.4,
+          year: 2026,
+          age: '13+',
+          duration: '2g 21p',
+          status: 'Sắp chiếu',
+          categories: ['top10', 'upcoming'],
+          genres: ['Phiêu lưu', 'Sinh tồn', 'Chính kịch'],
+          director: 'Alejandro G. Iñárritu',
+          actors: 'Leonardo DiCaprio, Tom Hardy, Oscar Isaac',
+          description: 'Cuộc chiến sinh tồn nghẹt thở giữa bão tuyết Bắc Cực khắc nghiệt, nơi lòng trung thành và bản năng sống còn bị đẩy đến giới hạn cuối cùng.',
+          poster: 'https://images.unsplash.com/photo-1483728642387-6c3bdd6c93e5?auto=format&fit=crop&w=600&q=80',
+          backdrop: 'https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=1600&q=80',
+          video: SAMPLE_VIDEOS[1]
+        },
+        {
+          id: 'mv-8',
+          title: 'Mật Mã Lượng Tử',
+          tagline: 'SẮP KHỞI CHIẾU',
+          rating: 8.3,
+          year: 2026,
+          age: '16+',
+          duration: '2g 14p',
+          status: 'Sắp chiếu',
+          categories: ['top10', 'upcoming', 'scifi'],
+          genres: ['Khoa học viễn tưởng', 'Gián điệp', 'Hành động'],
+          director: 'Denis Villeneuve',
+          actors: 'Cillian Murphy, Emily Blunt, Rebecca Ferguson',
+          description: 'Một siêu máy tính lượng tử bị đánh cắp có khả năng giải mã mọi hệ thống phòng thủ toàn cầu trong vòng 60 giây.',
+          poster: 'https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?auto=format&fit=crop&w=600&q=80',
+          backdrop: 'https://images.unsplash.com/photo-1550751827-4bd374c3f58b?auto=format&fit=crop&w=1600&q=80',
+          video: SAMPLE_VIDEOS[2]
+        },
+        {
+          id: 'mv-9',
+          title: 'Bản Giao Hưởng Dưới Mưa',
+          tagline: 'ĐỀ CỬ OSCAR 2026',
+          rating: 8.7,
+          year: 2026,
+          age: '13+',
+          duration: '2g 09p',
+          status: 'Sắp chiếu',
+          categories: ['top10', 'upcoming'],
+          genres: ['Tâm lý', 'Âm nhạc', 'Lãng mạn'],
+          director: 'Damien Chazelle',
+          actors: 'Emma Stone, Andrew Garfield, Carey Mulligan',
+          description: 'Câu chuyện đầy cảm xúc về hai nghệ sĩ trẻ theo đuổi đam mê âm nhạc giữa Paris hoa lệ và những lựa chọn đánh đổi giữa tình yêu và danh vọng.',
+          poster: 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=600&q=80',
+          backdrop: 'https://images.unsplash.com/photo-1507838153414-b4b713384a76?auto=format&fit=crop&w=1600&q=80',
+          video: SAMPLE_VIDEOS[0]
+        },
+        {
+          id: 'mv-10',
+          title: 'Chiến Binh Samurai Cuối Cùng',
+          tagline: 'SỬ THI CHÂU Á',
+          rating: 8.2,
+          year: 2026,
+          age: '16+',
+          duration: '2g 25p',
+          status: 'Sắp chiếu',
+          categories: ['top10', 'upcoming', 'scifi'],
+          genres: ['Hành động', 'Lịch sử', 'Võ thuật'],
+          director: 'Hirokazu Kore-eda',
+          actors: 'Ken Watanabe, Hiroyuki Sanada, Rinko Kikuchi',
+          description: 'Vào thời kỳ giao thoa giữa kiếm đạo truyền thống và hỏa khí hiện đại, một kiếm sĩ ẩn danh đứng lên bảo vệ ngôi làng bình yên trước đội quân xâm lược.',
+          poster: 'https://images.unsplash.com/photo-1528360983277-13d401cdc186?auto=format&fit=crop&w=600&q=80',
+          backdrop: 'https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=1600&q=80',
+          video: SAMPLE_VIDEOS[3]
+        }
+      ];
+
+      // State
+      let currentHeroIdx = 0;
+      let activeMovie = null;
+      let selectedSeats = new Set();
+      let watchlist = new Set(JSON.parse(localStorage.getItem('cineverse_watchlist') || '[]'));
+      const bookedSeatsByMovie = {}; // Simulate booked seats per movie
+
+      // DOM References
+      const navbar = document.getElementById('navbar');
+      const heroBackdrop = document.getElementById('heroBackdrop');
+      const heroTagline = document.getElementById('heroTagline');
+      const heroTitle = document.getElementById('heroTitle');
+      const heroRating = document.getElementById('heroRating');
+      const heroYear = document.getElementById('heroYear');
+      const heroDuration = document.getElementById('heroDuration');
+      const heroDesc = document.getElementById('heroDesc');
+      const heroPlayBtn = document.getElementById('heroPlayBtn');
+      const heroDetailBtn = document.getElementById('heroDetailBtn');
+      const heroDots = document.querySelectorAll('.hero-dot');
+
+      const qbMovie = document.getElementById('qbMovie');
+      const qbCinema = document.getElementById('qbCinema');
+      const qbDate = document.getElementById('qbDate');
+      const qbTime = document.getElementById('qbTime');
+      const qbSubmitBtn = document.getElementById('qbSubmitBtn');
+
+      const searchInput = document.getElementById('searchInput');
+      const clearSearchBtn = document.getElementById('clearSearchBtn');
+      const homeRowsContainer = document.getElementById('homeRowsContainer');
+      const filterViewSection = document.getElementById('filterViewSection');
+      const filterViewTitle = document.getElementById('filterViewTitle');
+      const filterViewSubtitle = document.getElementById('filterViewSubtitle');
+      const filterGrid = document.getElementById('filterGrid');
+      const emptyFilterState = document.getElementById('emptyFilterState');
+
+      const movieModal = document.getElementById('movieModal');
+      const closeModalBtn = document.getElementById('closeModalBtn');
+      const modalVideo = document.getElementById('modalVideo');
+      const modalVideoSource = document.getElementById('modalVideoSource');
+      const modalTitle = document.getElementById('modalTitle');
+      const modalRating = document.getElementById('modalRating');
+      const modalYear = document.getElementById('modalYear');
+      const modalAge = document.getElementById('modalAge');
+      const modalDuration = document.getElementById('modalDuration');
+      const modalStatus = document.getElementById('modalStatus');
+      const modalDesc = document.getElementById('modalDesc');
+      const modalDirector = document.getElementById('modalDirector');
+      const modalActors = document.getElementById('modalActors');
+      const modalGenres = document.getElementById('modalGenres');
+      const modalWatchlistBtn = document.getElementById('modalWatchlistBtn');
+
+      const seatGrid = document.getElementById('seatGrid');
+      const selectedSeatLabels = document.getElementById('selectedSeatLabels');
+      const bookingTotalPrice = document.getElementById('bookingTotalPrice');
+      const confirmBookingBtn = document.getElementById('confirmBookingBtn');
+      const modalCinemaSelect = document.getElementById('modalCinemaSelect');
+      const modalDateInput = document.getElementById('modalDateInput');
+      const modalTimeSelect = document.getElementById('modalTimeSelect');
+
+      // Toast helper
+      function showToast(message) {
+        const container = document.getElementById('toastContainer');
+        const toast = document.createElement('div');
+        toast.className = 'toast-enter pointer-events-auto flex items-center gap-2.5 bg-[#181818] border border-white/15 text-white px-4 py-3 rounded-xl shadow-2xl text-xs sm:text-sm font-medium';
+        toast.innerHTML = `<span class="w-2 h-2 rounded-full bg-[#E50914]"></span><span>${message}</span>`;
+        container.appendChild(toast);
+        setTimeout(() => {
+          toast.style.opacity = '0';
+          toast.style.transform = 'translateX(100%)';
+          toast.style.transition = 'all 0.3s ease';
+          setTimeout(() => toast.remove(), 300);
+        }, 3200);
+      }
+
+      // Format VND
+      function formatVND(amount) {
+        return amount.toLocaleString('vi-VN') + 'đ';
+      }
+
+      // Navbar scroll effect
+      window.addEventListener('scroll', () => {
+        if (window.scrollY > 40) {
+          navbar.classList.add('bg-[#141414]/95', 'backdrop-blur-md', 'shadow-lg', 'shadow-black/50');
+          navbar.classList.remove('bg-gradient-to-b', 'from-black/85', 'via-black/40', 'to-transparent');
+        } else {
+          navbar.classList.remove('bg-[#141414]/95', 'backdrop-blur-md', 'shadow-lg', 'shadow-black/50');
+          navbar.classList.add('bg-gradient-to-b', 'from-black/85', 'via-black/40', 'to-transparent');
+        }
+      });
+
+      // Hero Slider
+      function renderHero(index) {
+        const m = movies[index];
+        currentHeroIdx = index;
+        heroBackdrop.onerror = () => { heroBackdrop.src = FALLBACK_BACKDROP; };
+        heroBackdrop.src = m.backdrop;
+        heroTagline.textContent = m.tagline;
+        heroTitle.textContent = m.title;
+        heroRating.textContent = `IMDb ${m.rating.toFixed(1)}`;
+        heroYear.textContent = m.year;
+        heroDuration.textContent = m.duration;
+        heroDesc.textContent = m.description;
+
+        heroPlayBtn.onclick = () => openMovieModal(m.id, 'info', true);
+        heroDetailBtn.onclick = () => openMovieModal(m.id, 'booking', false);
+
+        heroDots.forEach((dot, i) => {
+          if (i === index) {
+            dot.classList.add('w-8', 'bg-[#E50914]');
+            dot.classList.remove('w-4', 'bg-white/30');
+          } else {
+            dot.classList.remove('w-8', 'bg-[#E50914]');
+            dot.classList.add('w-4', 'bg-white/30');
+          }
+        });
+      }
+
+      window.selectHeroSlide = (idx) => renderHero(idx);
+
+      setInterval(() => {
+        if (movieModal.classList.contains('hidden')) {
+          renderHero((currentHeroIdx + 1) % 3);
+        }
+      }, 7000);
+
+      // Watchlist logic
+      function updateWatchlistUI() {
+        const count = watchlist.size;
+        const badge1 = document.getElementById('watchlistCountBadge');
+        const badge2 = document.getElementById('mobileWatchlistBadge');
+        if (count > 0) {
+          badge1.textContent = count;
+          badge2.textContent = count;
+          badge1.classList.remove('hidden');
+          badge2.classList.remove('hidden');
+        } else {
+          badge1.classList.add('hidden');
+          badge2.classList.add('hidden');
+        }
+
+        document.querySelectorAll('[data-wl-btn]').forEach(btn => {
+          const id = btn.getAttribute('data-wl-btn');
+          const saved = watchlist.has(id);
+          btn.innerHTML = saved ? '&#10003;' : '+';
+          btn.title = saved ? 'Xóa khỏi danh sách' : 'Thêm vào danh sách';
+          if (saved) {
+            btn.classList.add('bg-[#E50914]', 'border-[#E50914]');
+            btn.classList.remove('bg-black/60', 'border-white/30');
+          } else {
+            btn.classList.remove('bg-[#E50914]', 'border-[#E50914]');
+            btn.classList.add('bg-black/60', 'border-white/30');
+          }
+        });
+
+        if (activeMovie) {
+          const saved = watchlist.has(activeMovie.id);
+          modalWatchlistBtn.textContent = saved ? '✓ Đã lưu trong danh sách' : '+ Thêm vào danh sách của tôi';
+        }
+      }
+
+      function toggleWatchlist(id, e) {
+        if (e) e.stopPropagation();
+        const movie = movies.find(m => m.id === id);
+        if (!movie) return;
+        if (watchlist.has(id)) {
+          watchlist.delete(id);
+          showToast(`Đã xóa "${movie.title}" khỏi danh sách`);
+        } else {
+          watchlist.add(id);
+          showToast(`Đã thêm "${movie.title}" vào danh sách của tôi`);
+        }
+        localStorage.setItem('cineverse_watchlist', JSON.stringify([...watchlist]));
+        updateWatchlistUI();
+      }
+
+      // Create Standard Netflix Movie Card (2:3 Poster)
+      function createMovieCard(movie, isGrid = false) {
+        const card = document.createElement('div');
+        card.className = isGrid
+          ? 'group relative rounded-lg overflow-hidden bg-[#181818] border border-white/10 cursor-pointer transition-all duration-300 hover:scale-105 hover:z-20 hover:shadow-2xl hover:shadow-black'
+          : 'group relative w-40 sm:w-48 md:w-52 flex-shrink-0 rounded-lg overflow-hidden bg-[#181818] border border-white/10 cursor-pointer transition-all duration-300 hover:scale-105 hover:z-20 hover:shadow-2xl hover:shadow-black';
+
+        card.innerHTML = `
+          <div class="relative aspect-[2/3] w-full overflow-hidden bg-neutral-900">
+            <img
+              src="${movie.poster}"
+              alt="${movie.title}"
+              loading="lazy"
+              onerror="this.onerror=null;this.src='${FALLBACK_POSTER}';"
+              class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+            />
+            <!-- Top Badge -->
+            <div class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded bg-black/70 backdrop-blur-md border border-white/15 text-[11px] font-bold text-amber-400 flex items-center gap-1">
+              <span>&#9733;</span><span>${movie.rating.toFixed(1)}</span>
+            </div>
+
+            <!-- Hover Gradient & Controls -->
+            <div class="absolute inset-0 bg-gradient-to-t from-black via-black/45 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col justify-end p-3.5">
+              <div class="flex items-center gap-2 mb-2.5">
+                <button
+                  type="button"
+                  aria-label="Phát trailer"
+                  class="w-9 h-9 rounded-full bg-white hover:bg-[#E50914] text-black hover:text-white flex items-center justify-center shadow-lg transition"
+                >
+                  <svg class="w-4 h-4 fill-current ml-0.5" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                </button>
+                <button
+                  type="button"
+                  data-wl-btn="${movie.id}"
+                  class="w-9 h-9 rounded-full bg-black/60 hover:bg-white/20 text-white border border-white/30 flex items-center justify-center text-base font-bold transition"
+                >+</button>
+                <button
+                  type="button"
+                  data-book-card="${movie.id}"
+                  class="ml-auto px-2.5 py-1.5 rounded-md bg-[#E50914] hover:bg-[#F40612] text-white text-[11px] font-bold transition"
+                >Đặt vé</button>
+              </div>
+              <h3 class="text-sm font-bold text-white line-clamp-1">${movie.title}</h3>
+              <p class="text-[11px] text-[#B3B3B3] line-clamp-1 mt-0.5">${movie.genres.join(' • ')}</p>
+            </div>
+          </div>
+        `;
+
+        card.addEventListener('click', () => openMovieModal(movie.id, 'info', false));
+        card.querySelector(`[data-wl-btn="${movie.id}"]`).addEventListener('click', (e) => toggleWatchlist(movie.id, e));
+        card.querySelector(`[data-book-card="${movie.id}"]`).addEventListener('click', (e) => {
+          e.stopPropagation();
+          openMovieModal(movie.id, 'booking', false);
+        });
+
+        return card;
+      }
+
+      // Create Top 10 Card with Large Number
+      function createTop10Card(movie, rank) {
+        const wrapper = document.createElement('div');
+        wrapper.className = 'group relative flex items-end flex-shrink-0 cursor-pointer pl-2 transition-transform duration-300 hover:scale-105';
+        wrapper.innerHTML = `
+          <span class="top10-number text-[120px] sm:text-[148px] -mr-5 z-0 group-hover:text-[#1f1f1f] transition">${rank}</span>
+          <div class="relative z-10 w-36 sm:w-44 aspect-[2/3] rounded-lg overflow-hidden bg-[#181818] border border-white/15 shadow-xl">
+            <img
+              src="${movie.poster}"
+              alt="${movie.title}"
+              loading="lazy"
+              onerror="this.onerror=null;this.src='${FALLBACK_POSTER}';"
+              class="w-full h-full object-cover"
+            />
+            <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex flex-col justify-end p-3">
+              <span class="text-[10px] font-bold text-[#E50914] uppercase">IMDb ${movie.rating.toFixed(1)}</span>
+              <h4 class="text-xs font-bold text-white line-clamp-1">${movie.title}</h4>
+            </div>
+          </div>
+        `;
+        wrapper.addEventListener('click', () => openMovieModal(movie.id, 'info', false));
+        return wrapper;
+      }
+
+      // Render All Rows
+      function renderAllRows() {
+        const top10El = document.getElementById('row-top10');
+        const nowEl = document.getElementById('row-now');
+        const scifiEl = document.getElementById('row-scifi');
+        const upcomingEl = document.getElementById('row-upcoming');
+
+        top10El.innerHTML = '';
+        nowEl.innerHTML = '';
+        scifiEl.innerHTML = '';
+        upcomingEl.innerHTML = '';
+
+        movies.slice(0, 10).forEach((m, idx) => top10El.appendChild(createTop10Card(m, idx + 1)));
+        movies.filter(m => m.categories.includes('now')).forEach(m => nowEl.appendChild(createMovieCard(m)));
+        movies.filter(m => m.categories.includes('scifi')).forEach(m => scifiEl.appendChild(createMovieCard(m)));
+        movies.filter(m => m.categories.includes('upcoming')).forEach(m => upcomingEl.appendChild(createMovieCard(m)));
+
+        // Populate Quick Booking Movie Dropdown
+        qbMovie.innerHTML = '<option value="">1. Chọn Phim</option>' +
+          movies.map(m => `<option value="${m.id}">${m.title} (${m.status})</option>`).join('');
+
+        updateWatchlistUI();
+      }
+
+      window.slideRow = (id, dir) => {
+        const el = document.getElementById(id);
+        if (el) el.scrollBy({ left: dir * 520, behavior: 'smooth' });
+      };
+
+      // Search & Filter View
+      function showFilteredGrid(list, title, subtitle) {
+        homeRowsContainer.classList.add('hidden');
+        filterViewSection.classList.remove('hidden');
+        filterViewTitle.textContent = title;
+        filterViewSubtitle.textContent = subtitle;
+        filterGrid.innerHTML = '';
+
+        if (list.length === 0) {
+          emptyFilterState.classList.remove('hidden');
+        } else {
+          emptyFilterState.classList.add('hidden');
+          list.forEach(m => filterGrid.appendChild(createMovieCard(m, true)));
+          updateWatchlistUI();
+        }
+      }
+
+      window.resetHomeView = () => {
+        searchInput.value = '';
+        clearSearchBtn.classList.add('hidden');
+        filterViewSection.classList.add('hidden');
+        homeRowsContainer.classList.remove('hidden');
+      };
+
+      window.toggleWatchlistView = () => {
+        const savedMovies = movies.filter(m => watchlist.has(m.id));
+        showFilteredGrid(
+          savedMovies,
+          'Danh Sách Phim Của Tôi',
+          `Bạn đang lưu ${savedMovies.length} bộ phim yêu thích`
+        );
+        window.scrollTo({ top: 450, behavior: 'smooth' });
+      };
+
+      searchInput.addEventListener('input', () => {
+        const q = searchInput.value.trim().toLowerCase();
+        if (!q) {
+          resetHomeView();
+          return;
+        }
+        clearSearchBtn.classList.remove('hidden');
+        const matched = movies.filter(m =>
+          m.title.toLowerCase().includes(q) ||
+          m.actors.toLowerCase().includes(q) ||
+          m.genres.some(g => g.toLowerCase().includes(q))
+        );
+        showFilteredGrid(
+          matched,
+          `Kết quả tìm kiếm cho "${searchInput.value.trim()}"`,
+          `Tìm thấy ${matched.length} bộ phim phù hợp`
+        );
+      });
+
+      clearSearchBtn.addEventListener('click', resetHomeView);
+
+      // ==================== MODAL & SEAT BOOKING ====================
+      function getBookedSeatsForMovie(movieId) {
+        if (!bookedSeatsByMovie[movieId]) {
+          // Seed realistic pre-booked seats
+          bookedSeatsByMovie[movieId] = new Set(['C4', 'C5', 'D5', 'D6', 'E3', 'E4', 'F6', 'F7']);
+        }
+        return bookedSeatsByMovie[movieId];
+      }
+
+      function renderSeatGrid(movieId) {
+        seatGrid.innerHTML = '';
+        selectedSeats.clear();
+        updateSeatSummary();
+
+        const rows = ['A', 'B', 'C', 'D', 'E', 'F'];
+        const cols = 10;
+        const booked = getBookedSeatsForMovie(movieId);
+
+        rows.forEach((rowLetter, rIdx) => {
+          const isVipRow = rIdx >= 2 && rIdx <= 4; // Rows C, D, E are VIP
+          const rowDiv = document.createElement('div');
+          rowDiv.className = 'flex items-center justify-center gap-1.5 sm:gap-2';
+
+          // Row label left
+          const labelL = document.createElement('span');
+          labelL.className = 'w-5 text-[11px] font-bold text-[#808080] text-center';
+          labelL.textContent = rowLetter;
+          rowDiv.appendChild(labelL);
+
+          for (let c = 1; c <= cols; c++) {
+            // Center aisle gap after seat 5
+            if (c === 6) {
+              const aisle = document.createElement('span');
+              aisle.className = 'w-3 sm:w-5';
+              rowDiv.appendChild(aisle);
+            }
+
+            const seatCode = `${rowLetter}${c}`;
+            const isBooked = booked.has(seatCode);
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.textContent = c;
+            btn.dataset.seat = seatCode;
+            btn.dataset.price = isVipRow ? '135000' : '95000';
+
+            if (isBooked) {
+              btn.disabled = true;
+              btn.className = 'w-7 h-7 sm:w-8 sm:h-8 rounded text-[11px] font-semibold bg-neutral-800 border border-neutral-700 text-neutral-600 opacity-50 cursor-not-allowed';
+            } else if (isVipRow) {
+              btn.className = 'seat-btn w-7 h-7 sm:w-8 sm:h-8 rounded text-[11px] font-semibold bg-amber-500/20 border border-amber-400/50 text-amber-200 hover:border-[#E50914] transition';
+            } else {
+              btn.className = 'seat-btn w-7 h-7 sm:w-8 sm:h-8 rounded text-[11px] font-semibold bg-white/10 border border-white/20 text-white/90 hover:border-[#E50914] transition';
+            }
+
+            btn.addEventListener('click', () => {
+              if (selectedSeats.has(seatCode)) {
+                selectedSeats.delete(seatCode);
+                btn.classList.remove('!bg-[#E50914]', '!border-[#E50914]', '!text-white', 'shadow-md', 'shadow-[#E50914]/50');
+              } else {
+                selectedSeats.add(seatCode);
+                btn.classList.add('!bg-[#E50914]', '!border-[#E50914]', '!text-white', 'shadow-md', 'shadow-[#E50914]/50');
+              }
+              updateSeatSummary();
+            });
+
+            rowDiv.appendChild(btn);
+          }
+
+          seatGrid.appendChild(rowDiv);
+        });
+      }
+
+      function updateSeatSummary() {
+        if (selectedSeats.size === 0) {
+          selectedSeatLabels.textContent = 'Chưa chọn ghế';
+          bookingTotalPrice.textContent = '0đ';
+          return;
+        }
+        const list = [...selectedSeats].sort();
+        selectedSeatLabels.textContent = list.join(', ');
+
+        let total = 0;
+        list.forEach(code => {
+          const btn = seatGrid.querySelector(`[data-seat="${code}"]`);
+          if (btn) total += Number(btn.dataset.price || 95000);
+        });
+        bookingTotalPrice.textContent = formatVND(total);
+      }
+
+      window.switchModalTab = (tab) => {
+        const infoTab = document.getElementById('modalTabInfo');
+        const bookTab = document.getElementById('modalTabBooking');
+        const infoBtn = document.getElementById('tabInfoBtn');
+        const bookBtn = document.getElementById('tabBookingBtn');
+
+        if (tab === 'booking') {
+          infoTab.classList.add('hidden');
+          bookTab.classList.remove('hidden');
+          bookBtn.classList.add('border-[#E50914]', 'text-white');
+          bookBtn.classList.remove('border-transparent', 'text-[#B3B3B3]');
+          infoBtn.classList.remove('border-[#E50914]', 'text-white');
+          infoBtn.classList.add('border-transparent', 'text-[#B3B3B3]');
+        } else {
+          bookTab.classList.add('hidden');
+          infoTab.classList.remove('hidden');
+          infoBtn.classList.add('border-[#E50914]', 'text-white');
+          infoBtn.classList.remove('border-transparent', 'text-[#B3B3B3]');
+          bookBtn.classList.remove('border-[#E50914]', 'text-white');
+          bookBtn.classList.add('border-transparent', 'text-[#B3B3B3]');
+        }
+      };
+
+      function openMovieModal(movieId, initialTab = 'info', autoPlay = false) {
+        const movie = movies.find(m => m.id === movieId);
+        if (!movie) return;
+        activeMovie = movie;
+
+        modalTitle.textContent = movie.title;
+        modalRating.textContent = `IMDb ${movie.rating.toFixed(1)}`;
+        modalYear.textContent = movie.year;
+        modalAge.textContent = movie.age;
+        modalDuration.textContent = movie.duration;
+        modalStatus.textContent = movie.status;
+        modalDesc.textContent = movie.description;
+        modalDirector.textContent = movie.director;
+        modalActors.textContent = movie.actors;
+        modalGenres.textContent = movie.genres.join(', ');
+
+        modalVideo.poster = movie.backdrop;
+        modalVideoSource.src = movie.video;
+        modalVideo.load();
+        if (autoPlay) {
+          modalVideo.play().catch(() => {});
+        }
+
+        modalWatchlistBtn.onclick = () => toggleWatchlist(movie.id);
+        updateWatchlistUI();
+        renderSeatGrid(movie.id);
+        switchModalTab(initialTab);
+
+        movieModal.classList.remove('hidden');
+        movieModal.classList.add('flex');
+        document.body.style.overflow = 'hidden';
+      }
+
+      function closeMovieModal() {
+        movieModal.classList.add('hidden');
+        movieModal.classList.remove('flex');
+        document.body.style.overflow = '';
+        modalVideo.pause();
+      }
+
+      closeModalBtn.addEventListener('click', closeMovieModal);
+      movieModal.addEventListener('click', (e) => {
+        if (e.target === movieModal) closeMovieModal();
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !movieModal.classList.contains('hidden')) closeMovieModal();
+      });
+
+      // Quick Booking Submit -> Opens Seat Modal directly
+      qbSubmitBtn.addEventListener('click', () => {
+        const movieId = qbMovie.value || movies[0].id;
+        if (qbCinema.value) modalCinemaSelect.value = qbCinema.value;
+        if (qbDate.value) modalDateInput.value = qbDate.value;
+        if (qbTime.value) modalTimeSelect.value = qbTime.value;
+        openMovieModal(movieId, 'booking', false);
+      });
+
+      // Confirm Seat Booking
+      confirmBookingBtn.addEventListener('click', () => {
+        if (!activeMovie) return;
+        if (selectedSeats.size === 0) {
+          showToast('Vui lòng chọn ít nhất 1 ghế ngồi trước khi xác nhận!');
+          return;
+        }
+        const booked = getBookedSeatsForMovie(activeMovie.id);
+        const seatsArr = [...selectedSeats].sort();
+        seatsArr.forEach(s => booked.add(s));
+
+        showToast(`Đặt thành công ${seatsArr.length} vé (${seatsArr.join(', ')}) phim "${activeMovie.title}"!`);
+        renderSeatGrid(activeMovie.id);
+      });
+
+      // Initialize default date to today
+      const todayStr = new Date().toISOString().split('T')[0];
+      qbDate.value = todayStr;
+      modalDateInput.value = todayStr;
+
+      // Boot
+      renderHero(0);
+      renderAllRows();
+    })();
+  </script>
+</body>
+</html>
